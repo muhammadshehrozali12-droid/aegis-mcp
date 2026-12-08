@@ -23,15 +23,19 @@ Policy and security enforcement gateway for MCP-style tool execution in Python.
 - `aegis_mcp/core/policy.py` — `PolicyRule` and `PolicyEvaluator`
 - `aegis_mcp/core/audit.py` — `AuditLogger` and JSONL formatting
 - `aegis_mcp/server.py` — `AegisMCPServer` and `ToolSpec`
-- `tests/` — unit tests covering core modules, gateway decisions, and server calls
+- `examples/demo.py` — runnable example showing an allowed call and a blocked dangerous shell call
+- `tests/` — 15 unit tests covering core modules, gateway decisions, and server calls
+- `.github/workflows/ci.yml` — GitHub Actions workflow running `pytest` and `examples/demo.py`
+- `pyproject.toml` — package metadata and pytest configuration
 
 ## Current Scope and Limitations
 
 - State such as rate-limit windows, capability tokens, and audit records is kept in memory unless wired to external stores.
 - Designed as a clean, synchronous reference implementation with zero external runtime dependencies.
 
-## Running Tests
+## Running Tests and Demo
 
 ```bash
 PYTHONPATH=. pytest -v
+PYTHONPATH=. python examples/demo.py
 ```
