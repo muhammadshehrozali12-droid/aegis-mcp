@@ -1,16 +1,37 @@
 # aegis-mcp
 
-Zero-trust security proxy for AI agents and MCP tools using Ed25519 capability envelopes, DIFC taint tracking, AST inspection, and isolation guardrails.
+Policy and security enforcement gateway for MCP-style tool execution in Python.
 
-## Key Features
-- Ed25519 Capability Envelopes (aegis_mcp/core/capability.py): Signed, short-lived, single-use capability tokens bound to session_id, tool_name, and canonical argument hashes (SHA-256) to block replay attacks, argument tampering, and expired tokens.
-- DIFC Taint Lattice Engine (aegis_mcp/core/taint_engine.py): Tracks session taint levels (CLEAN, INTERNAL_SECRET, UNTRUSTED_EXTERNAL) and blocks high-risk actions (outbound_network, file_write, file_delete, shell_exec) once untrusted external data enters a session.
-- Automated Test Suite (tests/): Verifies replay detection, argument tampering rejection, token expiration, clean-session high-risk execution, and taint-induced exfiltration blocking.
+## Overview
+
+`aegis-mcp` evaluates tool invocations before execution across six checks:
+
+1. **Session binding:** verifies that the capability token matches the active session.
+2. **Rate limiting:** enforces per-session, per-tool sliding-window limits.
+3. **Capability verification:** checks token validity, expiration, single-use/replay protection, and argument integrity.
+4. **Argument inspection:** flags unsafe shell patterns, path traversal, and risky inputs.
+5. **Taint and policy evaluation:** tracks untrusted session state and applies explicit policy rules.
+6. **Audit logging:** records authorization decisions, including JSONL output.
+
+## Project Structure
+
+- `aegis_mcp/core/gateway.py` — `SecurityGateway` and `GatewayDecision`
+- `aegis_mcp/core/capability.py` — capability token issuance and verification
+- `aegis_mcp/core/taint_engine.py` — session taint tracking and action checks
+- `aegis_mcp/core/inspector.py` — argument inspection
+- `aegis_mcp/core/rate_limiter.py` — sliding-window rate limiter
+- `aegis_mcp/core/policy.py` — `PolicyRule` and `PolicyEvaluator`
+- `aegis_mcp/core/audit.py` — `AuditLogger` and JSONL formatting
+- `aegis_mcp/server.py` — `AegisMCPServer` and `ToolSpec`
+- `tests/` — unit tests covering core modules, gateway decisions, and server calls
+
+## Current Scope and Limitations
+
+- State such as rate-limit windows, capability tokens, and audit records is kept in memory unless wired to external stores.
+- Designed as a clean, synchronous reference implementation with zero external runtime dependencies.
 
 ## Running Tests
 
-`PYTHONPATH=. pytest -v`
-
-## License
-
-Apache-2.0 (see LICENSE).
+```bash
+PYTHONPATH=. pytest -v
+```
