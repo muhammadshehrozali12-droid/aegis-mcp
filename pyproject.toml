@@ -7,6 +7,14 @@ name = "aegis-mcp"
 version = "0.1.0"
 description = "Policy and security enforcement gateway for MCP-style tool execution in Python."
 requires-python = ">=3.10"
+dependencies = [
+  "cryptography>=41.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
