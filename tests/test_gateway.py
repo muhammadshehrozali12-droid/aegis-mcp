@@ -97,3 +97,27 @@ def test_gateway_blocks_dangerous_arg_and_records_audit():
     assert len(audit.events) == 1
     assert audit.events[0].allowed is False
     assert audit.events[0].tool_name == "run_shell"
+
+
+def test_gateway_blocks_when_rate_limit_exceeded():
+    from aegis_mcp.core.audit import AuditLogger
+    from aegis_mcp.core.capability import CapabilityAuthority
+    from aegis_mcp.core.rate_limiter import SlidingWindowRateLimiter
+    from aegis_mcp.core.taint_engine import TaintSession
+
+    authority = CapabilityAuthority()
+    audit = AuditLogger()
+    limiter = SlidingWindowRateLimiter(max_calls=1, window_seconds=60.0)
+    gateway = SecurityGateway(authority=authority, audit_logger=audit, rate_limiter=limiter)
+    session = TaintSession(session_id="sess-rl")
+    args = {"path": "/tmp/file.txt"}
+
+    tok1 = authority.issue_token(token_id="tok-rl-1", session_id="sess-rl", tool_name="read_file", arguments=args, ttl_seconds=60)
+    res1 = gateway.authorize_call(token=tok1, session=session, tool_name="read_file", action="file_read", arguments=args)
+    assert res1.allowed is True
+
+    tok2 = authority.issue_token(token_id="tok-rl-2", session_id="sess-rl", tool_name="read_file", arguments=args, ttl_seconds=60)
+    res2 = gateway.authorize_call(token=tok2, session=session, tool_name="read_file", action="file_read", arguments=args)
+    assert res2.allowed is False
+    assert res2.reason == "RATE_LIMIT_EXCEEDED"
+    assert audit.events[-1].reason == "RATE_LIMIT_EXCEEDED"
