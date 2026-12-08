@@ -6,6 +6,7 @@ from typing import Any
 from aegis_mcp.core.audit import AuditLogger
 from aegis_mcp.core.capability import CapabilityAuthority, CapabilityToken
 from aegis_mcp.core.inspector import ArgumentInspector
+from aegis_mcp.core.rate_limiter import SlidingWindowRateLimiter
 from aegis_mcp.core.taint_engine import TaintPolicyEngine, TaintSession
 
 
@@ -18,7 +19,7 @@ class GatewayDecision:
 
 
 class SecurityGateway:
-    """Enforces capability tokens, argument inspection, taint policy, and audit logging."""
+    """Enforces rate limits, capability tokens, argument inspection, taint policy, and audit logging."""
 
     def __init__(
         self,
@@ -26,11 +27,13 @@ class SecurityGateway:
         taint_engine: TaintPolicyEngine | None = None,
         inspector: ArgumentInspector | None = None,
         audit_logger: AuditLogger | None = None,
+        rate_limiter: SlidingWindowRateLimiter | None = None,
     ) -> None:
         self.authority = authority
         self.taint_engine = taint_engine or TaintPolicyEngine()
         self.inspector = inspector or ArgumentInspector()
         self.audit_logger = audit_logger
+        self.rate_limiter = rate_limiter
 
     def _finish(
         self,
@@ -73,6 +76,17 @@ class SecurityGateway:
                 allowed=False,
                 reason="SESSION_MISMATCH",
             )
+
+        if self.rate_limiter is not None:
+            rl = self.rate_limiter.check_and_consume(session.session_id, tool_name)
+            if not rl.allowed:
+                return self._finish(
+                    session_id=session.session_id,
+                    tool_name=tool_name,
+                    action=action,
+                    allowed=False,
+                    reason=rl.reason,
+                )
 
         ok, reason = self.authority.verify_and_consume(
             token=token,
