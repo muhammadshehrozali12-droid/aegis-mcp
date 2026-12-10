@@ -1,40 +1,51 @@
-# aegis-mcp
+# Aegis MCP
 
-Policy and security enforcement gateway for MCP-style tool execution in Python.
+Policy, capability, and taint enforcement gateway for MCP-style tool execution in Python.
 
-## Overview
+## Key Security Controls
 
-`aegis-mcp` evaluates tool invocations before execution across six checks:
+- **Signed Capability Tokens (Ed25519):** Short-lived, session-bound, single-use/replay-protected, and argument-hash-bound tokens (`CapabilityAuthority`).
+- **Argument & Encoded Payload Inspection:** Inspects tool arguments across action contexts (`shell_exec`, `file_read`, `file_write`, `file_delete`, `outbound_network`) including URL-decoded and Base64-decoded payloads (`ArgumentInspector`).
+- **Taint Lattice & Session Tracking:** Tracks untrusted inputs and tool outputs via `TaintSession.ingest(...)` and `TaintPolicyEngine`, blocking high-risk or exfiltration actions once a session is tainted.
+- **Output Secret Scanning:** Scans tool results for sensitive keys/credentials before returning them (`scan_output_for_secrets`).
+- **Rate Limiting & Tamper-Evident Audit Logs:** Enforces sliding-window call limits (`SlidingWindowRateLimiter`) and records decisions to JSONL (`AuditLogger`).
+- **stdio Transport & Callable Adapter:** Includes an MCP-style JSON-RPC stdio server (`MCPStdioServer`) and `register_callables` / `ToolSpec` adapter helpers.
 
-1. **Session binding:** verifies that the capability token matches the active session.
-2. **Rate limiting:** enforces per-session, per-tool sliding-window limits.
-3. **Capability verification:** checks token validity, expiration, single-use/replay protection, and argument integrity.
-4. **Argument inspection:** flags unsafe shell patterns, path traversal, and risky inputs.
-5. **Taint and policy evaluation:** tracks untrusted session state and applies explicit policy rules.
-6. **Audit logging:** records authorization decisions, including JSONL output.
+## Quickstart
 
-## Project Structure
-
-- `aegis_mcp/core/gateway.py` — `SecurityGateway` and `GatewayDecision`
-- `aegis_mcp/core/capability.py` — capability token issuance and verification
-- `aegis_mcp/core/taint_engine.py` — session taint tracking and action checks
-- `aegis_mcp/core/inspector.py` — argument inspection
-- `aegis_mcp/core/rate_limiter.py` — sliding-window rate limiter
-- `aegis_mcp/core/policy.py` — `PolicyRule` and `PolicyEvaluator`
-- `aegis_mcp/core/audit.py` — `AuditLogger` and JSONL formatting
-- `aegis_mcp/server.py` — `AegisMCPServer` and `ToolSpec`
-- `examples/demo.py` — runnable example showing an allowed call and a blocked dangerous shell call
-- `tests/` — 15 unit tests covering core modules, gateway decisions, and server calls
-- `pyproject.toml` — package metadata, dependencies, and pytest configuration
-
-## Current Scope and Limitations
-
-- State such as rate-limit windows, capability tokens, and audit records is kept in memory unless wired to external stores.
-- Designed as a synchronous Python reference gateway using `cryptography` for Ed25519 capability signatures.
-
-## Running Tests and Demo
+Run the test suite:
 
 ```bash
 PYTHONPATH=. pytest -v
-PYTHONPATH=. python examples/demo.py
 ```
+
+Run the end-to-end stdio agent demo:
+
+```bash
+PYTHONPATH=. python examples/stdio_agent_demo.py
+```
+
+Run the callable adapter demo:
+
+```bash
+PYTHONPATH=. python examples/adapter_demo.py
+```
+
+## CLI Usage
+
+Inspect an argument value:
+
+```bash
+PYTHONPATH=. python -m aegis_mcp.cli inspect-arg --action shell_exec "rm -rf /tmp/demo"
+```
+
+Verify a JSONL audit log:
+
+```bash
+PYTHONPATH=. python -m aegis_mcp.cli verify-audit path/to/audit.jsonl
+```
+
+## Current Scope & Limitations (v0.2.0)
+
+- Designed as a Python gateway library and stdio reference server; production deployments should pair it with OS/container sandboxing and external secret/key management.
+- Signature and policy rules are in-process and deterministic; custom organizational policies can be layered on top of `TaintPolicyEngine` and `SecurityGateway`.
