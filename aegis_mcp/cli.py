@@ -10,7 +10,9 @@ from aegis_mcp.core.inspector import ArgumentInspector
 
 def _cmd_inspect_arg(value: str) -> int:
     inspector = ArgumentInspector()
-    ok, reason = inspector.inspect_value(value)
+    res = inspector.inspect("shell_exec", {"input": value})
+    ok = bool(getattr(res, "allowed", getattr(res, "ok", False)))
+    reason = getattr(res, "reason", "OK" if ok else "BLOCKED")
     payload = {"allowed": ok, "reason": reason, "value": value}
     print(json.dumps(payload, ensure_ascii=True))
     return 0 if ok else 1
