@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
-from typing import Any
+from pathlib import Path
+from typing import List
 
 
 @dataclass(frozen=True)
@@ -19,8 +20,15 @@ class AuditEvent:
 class AuditLogger:
     """Records structured JSON-line audit events for security decisions."""
 
-    def __init__(self) -> None:
-        self._events: list[AuditEvent] = []
+    def __init__(self, log_path: str | Path | None = None) -> None:
+        self._events: List[AuditEvent] = []
+        self._log_path: Path | None = Path(log_path) if log_path is not None else None
+        if self._log_path is not None:
+            self._log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def log_path(self) -> Path | None:
+        return self._log_path
 
     def record(
         self,
@@ -40,10 +48,13 @@ class AuditLogger:
             reason=reason,
         )
         self._events.append(event)
+        if self._log_path is not None:
+            with self._log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(asdict(event), ensure_ascii=True) + "\n")
         return event
 
     @property
-    def events(self) -> list[AuditEvent]:
+    def events(self) -> List[AuditEvent]:
         return list(self._events)
 
     def to_jsonl(self) -> str:
