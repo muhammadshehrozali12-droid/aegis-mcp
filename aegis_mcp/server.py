@@ -106,6 +106,9 @@ class AegisMCPServer:
             }
 
         if spec.taints_on_read:
-            session.raise_taint(TaintLevel.UNTRUSTED_EXTERNAL, source_label=f"tool:{spec.name}")
+            session.ingest(
+                source_label=f"tool:{spec.name}",
+                level=TaintLevel.UNTRUSTED_EXTERNAL,
+            )
 
         return {"ok": True, "tool": spec.name, "result": result}
