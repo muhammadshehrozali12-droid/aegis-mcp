@@ -8,12 +8,11 @@ import sys
 from aegis_mcp.core.inspector import ArgumentInspector
 
 
-def _cmd_inspect_arg(value: str) -> int:
+def _cmd_inspect_arg(value: str, action: str = "file_read") -> int:
     inspector = ArgumentInspector()
-    res = inspector.inspect("shell_exec", {"input": value})
-    ok = bool(getattr(res, "allowed", getattr(res, "ok", False)))
-    reason = getattr(res, "reason", "OK" if ok else "BLOCKED")
-    payload = {"allowed": ok, "reason": reason, "value": value}
+    res = inspector.inspect(action, {"input": value})
+    ok = bool(res.safe)
+    payload = {"safe": ok, "reason": res.reason, "action": action, "value": value}
     print(json.dumps(payload, ensure_ascii=True))
     return 0 if ok else 1
 
@@ -60,6 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_inspect = sub.add_parser("inspect-arg", help="Inspect an argument string for dangerous or encoded payloads")
     p_inspect.add_argument("value", help="Argument string to inspect")
+    p_inspect.add_argument("--action", default="file_read", help="Tool action context (e.g. file_read, shell_exec, outbound_network)")
 
     p_audit = sub.add_parser("verify-audit", help="Verify and summarize a JSONL audit log file")
     p_audit.add_argument("file", help="Path to JSONL audit log file")
@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "inspect-arg":
-        return _cmd_inspect_arg(args.value)
+        return _cmd_inspect_arg(args.value, action=args.action)
     if args.command == "verify-audit":
         return _cmd_verify_audit(args.file)
     return 1
