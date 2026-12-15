@@ -3,21 +3,36 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aegis-mcp"
+name = "muhammadshehrozali-aegis-mcp-gateway"
 version = "0.2.0"
 description = "Policy and security enforcement gateway for MCP-style tool execution in Python."
+readme = "README.md"
 requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+  {name = "Muhammad Shehroz Ali Rathore"}
+]
+keywords = ["mcp", "ai-security", "agent-security", "capability-security", "taint-analysis", "devsecops"]
 dependencies = [
-    "cryptography>=41.0",
+  "cryptography>=41.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0",
+  "pytest>=8.0",
+  "build",
+  "twine",
 ]
 
 [project.scripts]
 aegis-mcp = "aegis_mcp.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/muhammadshehzali12-droid/aegis-mcp"
+Repository = "https://github.com/muhammadshehzali12-droid/aegis-mcp"
+
+[tool.setuptools.packages.find]
+include = ["aegis_mcp*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
