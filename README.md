@@ -13,6 +13,12 @@ Policy, capability, and taint enforcement gateway for MCP-style tool execution i
 
 ## Quickstart
 
+Install from PyPI (v0.2.0):
+
+    pip install muhammadshehrozali-aegis-mcp-gateway==0.2.0
+
+PyPI Project: [https://pypi.org/project/muhammadshehrozali-aegis-mcp-gateway/0.2.0/](https://pypi.org/project/muhammadshehrozali-aegis-mcp-gateway/0.2.0/)
+
 Run the test suite:
 
 ```bash
