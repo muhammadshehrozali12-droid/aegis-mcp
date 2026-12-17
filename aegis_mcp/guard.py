@@ -42,6 +42,38 @@ def _detect_injection_or_exfil(text: str) -> list[str]:
     return [f"injection_or_exfil:{p.pattern}" for p in _INJECTION_PATTERNS if p.search(text)]
 
 
+def _redact_structured_output(value, profile_name="balanced"):
+    if isinstance(value, str):
+        cleaned = redact_secrets(value, profile_name=profile_name)
+        return cleaned, cleaned != value
+    if isinstance(value, dict):
+        changed = False
+        out = {}
+        for k, v in value.items():
+            ck, c1 = _redact_structured_output(k, profile_name=profile_name)
+            cv, c2 = _redact_structured_output(v, profile_name=profile_name)
+            out[ck] = cv
+            changed = changed or c1 or c2
+        return out, changed
+    if isinstance(value, list):
+        changed = False
+        out_list = []
+        for item in value:
+            ci, c1 = _redact_structured_output(item, profile_name=profile_name)
+            out_list.append(ci)
+            changed = changed or c1
+        return out_list, changed
+    if isinstance(value, tuple):
+        changed = False
+        out_tuple = []
+        for item in value:
+            ci, c1 = _redact_structured_output(item, profile_name=profile_name)
+            out_tuple.append(ci)
+            changed = changed or c1
+        return tuple(out_tuple), changed
+    return value, False
+
+
 @dataclass
 class AegisGuard:
     """5-layer security pipeline for AI agent and MCP tool calls."""
@@ -169,6 +201,9 @@ class AegisGuard:
             preview=sanitized_str,
         )
 
+        sanitized_obj, obj_redacted = _redact_structured_output(raw_result, profile_name=active_profile)
+        if obj_redacted:
+            return sanitized_obj
         return sanitized_str if isinstance(raw_result, str) else raw_result
 
     def protect(
