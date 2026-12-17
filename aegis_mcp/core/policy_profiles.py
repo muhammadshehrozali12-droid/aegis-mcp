@@ -107,3 +107,21 @@ def sanitize_output_text(text: str, profile_name: str = "balanced") -> tuple[str
             if profile.redact_secrets_in_output:
                 sanitized = re.sub(pat, "[REDACTED_SECRET]", sanitized)
     return sanitized, findings
+
+
+def normalize_profile(profile: str | None) -> str:
+    if not profile:
+        return "balanced"
+    cleaned = str(profile).strip().lower().replace("-", "_")
+    if cleaned in {"strict", "balanced", "read_only"}:
+        return cleaned
+    return "balanced"
+
+
+def redact_secrets(text: str, profile_name: str = "balanced") -> str:
+    if not text:
+        return text
+    if "sanitize_output_text" in globals():
+        cleaned, _ = sanitize_output_text(text, profile_name=profile_name)
+        return cleaned
+    return text
